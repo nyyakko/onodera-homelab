@@ -1,0 +1,29 @@
+# Local .terraform directories (downloaded providers/modules)
+**/.terraform/*
+
+# Terraform state files and backups
+*.tfstate
+*.tfstate.*
+
+# State lock info (if local/ad-hoc lock files exist)
+.terraform.tfstate.lock.info
+
+# Saved plan files and crash logs
+*.tfplan
+*tfplan*
+crash.log
+crash.*.log
+
+# Variable files that may hold secrets or local overrides
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# CLI config files
+.terraformrc
+terraform.rc
+
+**/*secrets.yaml
