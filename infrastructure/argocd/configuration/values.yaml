@@ -1,0 +1,95 @@
+global:
+  domain: argocd.onodera.local
+
+configs:
+  params:
+    "server.insecure": true
+  cm:
+    url: http://argocd.onodera.local
+
+server:
+  service:
+    type: ClusterIP
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hostname: argocd.onodera.local
+    tls: false
+    annotations:
+      nginx.ingress.kubernetes.io/ssl-redirect: "false"
+      nginx.ingress.kubernetes.io/backend-protocol: "HTTP"
+
+controller:
+  replicas: 1
+
+repoServer:
+  volumes:
+    - name: cmp-sops-config
+      configMap:
+        name: argocd-cmp-sops-config
+    - name: sops-age-key
+      secret:
+        secretName: sops-age-key
+        defaultMode: 292 # 0444 in octal
+    - name: cmp-tmp
+      emptyDir: {}
+    - name: sops-tools
+      emptyDir: {}
+  initContainers:
+    - name: install-sops-age
+      image: alpine:3.20
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          set -e
+
+          if ! apk add --no-cache curl ca-certificates tar; then
+            echo "ERROR: Failed to install required packages (curl, ca-certificates, tar) via apk." >&2
+            exit 1
+          fi
+
+          curl -fsSL -o /tmp/sops https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64
+          chmod +x /tmp/sops
+          mv /tmp/sops /tools/sops
+
+          curl -fsSL -o /tmp/age.tar.gz https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
+          tar -xzf /tmp/age.tar.gz -C /tmp
+          chmod +x /tmp/age/age
+          mv /tmp/age/age /tools/age
+      volumeMounts:
+        - mountPath: /tools
+          name: sops-tools
+  extraContainers:
+    - name: cmp-sops
+      image: quay.io/argoproj/argocd:v2.13.3
+      command: ["/var/run/argocd/argocd-cmp-server"]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+      env:
+        - name: PATH
+          value: /tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+        - name: SOPS_AGE_KEY_FILE
+          value: /sops/age/keys.txt
+      volumeMounts:
+        - mountPath: /var/run/argocd
+          name: var-files
+        - mountPath: /home/argocd/cmp-server/plugins
+          name: plugins
+        - mountPath: /home/argocd/cmp-server/config/plugin.yaml
+          name: cmp-sops-config
+          subPath: plugin.yaml
+        - mountPath: /sops/age
+          name: sops-age-key
+          readOnly: true
+        - mountPath: /tmp
+          name: cmp-tmp
+        - mountPath: /tools
+          name: sops-tools
+          readOnly: true
+
+applicationSet:
+  enabled: false
+
+notifications:
+  enabled: false

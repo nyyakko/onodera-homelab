@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ConfigManagementPlugin
+metadata:
+  name: sops-decrypt
+spec:
+  generate:
+    command: ["/bin/sh", "-c"]
+    args:
+      - |
+        set -e
+        for f in *.enc.yaml; do
+          [ -e "$f" ] || continue
+          printf "[sops-decrypt] Decrypting %s\n" "$f" >&2
+          sops -d "$f"
+          printf "\n---\n"
+          printf "[sops-decrypt] Successfully decrypted %s\n" "$f" >&2
+        done
+        for f in *.yaml; do
+          [ -e "$f" ] || continue
+          case "$f" in
+            *.enc.yaml|*.dec.yaml|application.yaml) continue ;;
+          esac
+          cat "$f"
+          printf "\n---\n"
+        done
+  discover:
+    find:
+      glob: "*.enc.yaml"
