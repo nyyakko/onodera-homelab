@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: immich
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: ghcr.io/immich-app/immich-charts
+      chart: immich
+      targetRevision: "0.13.4"
+      helm:
+        releaseName: immich
+        valueFiles:
+          - $values/applications/immich/configuration/values.yaml
+    - repoURL: https://github.com/nyyakko/onodera-homelab.git
+      targetRevision: master
+      ref: values
+      path: applications/immich/configuration/manifests
+      plugin:
+        name: sops-decrypt
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: immich
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

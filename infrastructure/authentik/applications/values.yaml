@@ -6,3 +6,10 @@ applications:
     enable_rs256: true
     allowed_redirect_paths:
       - /api/dex/callback
+  - name: Immich
+    slug: immich
+    namespace: immich
+    base: http://immich.onodera.local
+    allowed_redirect_paths:
+      - /auth/login
+      - /user-settings

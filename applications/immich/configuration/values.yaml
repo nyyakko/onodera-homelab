@@ -1,0 +1,117 @@
+## This chart relies on the common library chart from bjw-s
+## You can find it at https://github.com/bjw-s-labs/helm-charts/tree/common-5.0.1/charts/library/common
+## Refer there for more detail about the supported values
+
+# These entries are shared between all the Immich components
+
+controllers:
+  main:
+    containers:
+      main:
+        image:
+          tag: v4.0.0-rc.1
+        env:
+          REDIS_HOSTNAME: '{{ printf "%s-valkey" .Release.Name }}'
+
+          DB_HOSTNAME: immich-postgres
+          DB_DATABASE_NAME: immich
+          DB_USERNAME:
+            valueFrom:
+              secretKeyRef:
+                name: database-secrets
+                key: POSTGRES_DB_USER
+          DB_PASSWORD:
+            valueFrom:
+              secretKeyRef:
+                name: database-secrets
+                key: POSTGRES_DB_PASSWORD
+
+          IMMICH_CONFIG_OAUTH_CLIENT_ID:
+            valueFrom:
+              secretKeyRef:
+                name: oauth-secrets
+                key: OAUTH_CLIENT_ID
+          IMMICH_CONFIG_OAUTH_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: oauth-secrets
+                key: OAUTH_CLIENT_SECRET
+
+immich:
+  metrics:
+    # Enabling this will create the service monitors needed to monitor immich with the prometheus operator
+    enabled: false
+  persistence:
+    # Main data store for all photos shared between different components.
+    library:
+      # Automatically creating the library volume is not supported by this chart
+      # You have to specify an existing PVC to use
+      existingClaim: immich-data
+
+  # Sets the resource Kind to store configuration in. Must be either ConfigMap or Secret.
+  configurationKind: ConfigMap
+
+  configuration:
+    logging:
+      enabled: true
+      level: verbose
+    oauth:
+      enabled: true
+      issuerUrl: "http://authentik.onodera.local/application/o/immich/"
+      allowInsecureRequests: true
+      scope: "openid email profile"
+      buttonText: "Login with Authentik"
+      autoRegister: true
+      autoLaunch: false
+    passwordLogin:
+      enabled: false
+
+# Dependencies
+
+valkey:
+  enabled: false
+  controllers:
+    main:
+      containers:
+        main:
+          image:
+            repository: docker.io/valkey/valkey
+            tag: 9.1.2-alpine@sha256:48332870af354a799964c0012ae1194a0bf2bf894eb508f945810596dc2d8d11
+            pullPolicy: IfNotPresent
+  persistence:
+    data:
+      enabled: true
+      type: emptyDir
+      # Optional: to keep job queues persistent, replace `type: emptyDir` above with:
+      #   type: persistentVolumeClaim
+      #   size: 1Gi
+      #   accessMode: ReadWriteOnce
+      #   # storageClass: your-class
+
+# Immich components
+
+server:
+  enabled: true
+  controllers:
+    main:
+      containers:
+        main:
+          image:
+            repository: ghcr.io/immich-app/immich-server
+            pullPolicy: IfNotPresent
+  ingress:
+    main:
+      enabled: false
+      annotations:
+        # proxy-body-size is set to 0 to remove the body limit on file uploads
+        nginx.ingress.kubernetes.io/proxy-body-size: "0"
+      hosts:
+        - host: immich.onodera.local
+          paths:
+            - path: "/"
+              service:
+                identifier: main
+      tls: []
+
+machine-learning:
+  enabled: false
