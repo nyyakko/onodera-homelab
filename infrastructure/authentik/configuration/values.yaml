@@ -1,0 +1,29 @@
+global:
+  envFrom:
+    - secretRef:
+        name: config-secrets
+  env:
+    - name: AUTHENTIK_POSTGRESQL__PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: database-secrets
+          key: POSTGRES_USER_PASSWORD
+
+authentik:
+  error_reporting:
+    enabled: false
+
+server:
+  ingress:
+    ingressClassName: nginx
+    enabled: true
+    hosts:
+      - authentik.onodera.local
+
+postgresql:
+  enabled: true
+  auth:
+    existingSecret: database-secrets
+    secretKeys:
+      userPasswordKey: POSTGRES_USER_PASSWORD
+      adminPasswordKey: POSTGRES_ROOT_PASSWORD
