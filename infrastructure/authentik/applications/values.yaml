@@ -1,1 +1,8 @@
-applications: []
+applications:
+  - name: ArgoCD
+    slug: argocd
+    namespace: argocd
+    base: http://argocd.onodera.local
+    enable_rs256: true
+    allowed_redirect_paths:
+      - /api/dex/callback

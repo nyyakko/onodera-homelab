@@ -1,11 +1,34 @@
 global:
   domain: argocd.onodera.local
 
+dex:
+  envFrom:
+    - secretRef:
+        name: oauth-secrets
+
 configs:
   params:
     "server.insecure": true
   cm:
     url: http://argocd.onodera.local
+    dex.config: |
+      connectors:
+        - type: oidc
+          id: authentik
+          name: authentik
+          config:
+            issuer: http://authentik.onodera.local/application/o/argocd/
+            clientID: $OAUTH_CLIENT_ID
+            clientSecret: $OAUTH_CLIENT_SECRET
+            insecureEnableGroups: true
+            scopes:
+              - openid
+              - profile
+              - email
+              - groups
+    rbac:
+      policy.csv: |
+        g, onodera-argocd-admins, role:admin
 
 server:
   service:
