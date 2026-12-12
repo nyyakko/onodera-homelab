@@ -194,6 +194,8 @@ spec:
               value: "true"
             - name: AUTH_MODE
               value: "local"
+            - name: OIDC_ADMIN_GROUP
+              value: onodera-uchiyomi-admins
           startupProbe:
             httpGet:
               path: /healthz
