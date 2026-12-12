@@ -10,6 +10,7 @@ spec:
       chart: immich
       targetRevision: "0.13.4"
       helm:
+        skipSchemaValidation: true # https://github.com/argoproj/argo-cd/issues/31663
         releaseName: immich
         valueFiles:
           - $values/applications/immich/configuration/values.yaml
