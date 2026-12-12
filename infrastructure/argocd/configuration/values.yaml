@@ -26,9 +26,9 @@ configs:
               - profile
               - email
               - groups
-    rbac:
-      policy.csv: |
-        g, onodera-argocd-admins, role:admin
+  rbac:
+    policy.csv: |
+      g, onodera-argocd-admins, role:admin
 
 server:
   service:
