@@ -21,7 +21,6 @@ data "authentik_property_mapping_provider_scope" "scopes" {
 data "authentik_certificate_key_pair" "signing_key" {
   for_each = {
     for app in local.values.applications : app.slug => app
-    if try(app.enable_rs256, false)
   }
 
   name = "authentik Self-signed Certificate"
@@ -53,7 +52,7 @@ resource "authentik_provider_oauth2" "application_provider" {
     "urn:ietf:params:oauth:grant-type:device_code"
   ]
 
-  signing_key = try(data.authentik_certificate_key_pair.signing_key[each.value.slug].id, null)
+  signing_key = data.authentik_certificate_key_pair.signing_key[each.value.slug].id
 
   property_mappings = data.authentik_property_mapping_provider_scope.scopes.ids
 }
