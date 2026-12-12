@@ -12,3 +12,9 @@ applications:
     allowed_redirect_paths:
       - /auth/login
       - /user-settings
+  - name: Uchiyomi
+    slug: uchiyomi
+    namespace: uchiyomi
+    base: http://uchiyomi.onodera.local
+    allowed_redirect_paths:
+      - /auth/oidc/callback

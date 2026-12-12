@@ -1,0 +1,237 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uchiyomi-flaresolverr
+  namespace: uchiyomi
+  labels:
+    app.kubernetes.io/name: uchiyomi
+    app.kubernetes.io/instance: uchiyomi
+    app.kubernetes.io/component: flaresolverr
+    app.kubernetes.io/part-of: uchiyomi
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uchiyomi
+      app.kubernetes.io/instance: uchiyomi
+      app.kubernetes.io/component: flaresolverr
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: uchiyomi
+        app.kubernetes.io/instance: uchiyomi
+        app.kubernetes.io/component: flaresolverr
+        app.kubernetes.io/part-of: uchiyomi
+    spec:
+      containers:
+        - name: flaresolverr
+          image: ghcr.io/flaresolverr/flaresolverr:latest
+          ports:
+            - containerPort: 8191
+              name: http
+          env:
+            - name: LOG_LEVEL
+              value: "warning"
+          resources:
+            limits:
+              memory: 2Gi
+            requests:
+              memory: 256Mi
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - "curl -fsS http://127.0.0.1:8191/ | grep -q 'FlareSolverr is ready'"
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 10
+          volumeMounts:
+            - name: dshm
+              mountPath: /dev/shm
+      volumes:
+        # Replaces Docker's `shm_size: 1gb` with a shared memory tmpfs volume
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uchiyomi-suwayomi
+  namespace: uchiyomi
+  labels:
+    app.kubernetes.io/name: uchiyomi
+    app.kubernetes.io/instance: uchiyomi
+    app.kubernetes.io/component: suwayomi
+    app.kubernetes.io/part-of: uchiyomi
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uchiyomi
+      app.kubernetes.io/instance: uchiyomi
+      app.kubernetes.io/component: suwayomi
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: uchiyomi
+        app.kubernetes.io/instance: uchiyomi
+        app.kubernetes.io/component: suwayomi
+        app.kubernetes.io/part-of: uchiyomi
+    spec:
+      containers:
+        - name: suwayomi
+          image: ghcr.io/suwayomi/suwayomi-server:v2.4.2366
+          ports:
+            - containerPort: 4567
+              name: http
+          env:
+            - name: TZ
+              value: "UTC"
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Xmx768m -XX:+UseSerialGC"
+            - name: MALLOC_ARENA_MAX
+              value: "2"
+            - name: AUTO_DOWNLOAD_CHAPTERS
+              value: "false"
+            - name: DOWNLOAD_AS_CBZ
+              value: "true"
+            - name: FLARESOLVERR_ENABLED
+              value: "true"
+            - name: FLARESOLVERR_URL
+              value: "http://uchiyomi-flaresolverr:8191"
+          resources:
+            limits:
+              memory: 2048Mi
+            requests:
+              memory: 512Mi
+          readinessProbe:
+            exec:
+              command:
+                - bash
+                - -c
+                - "exec 3<>/dev/tcp/127.0.0.1/4567; printf 'GET /api/v1/settings/about HTTP/1.0\\r\\n\\r\\n' >&3; head -1 <&3 | grep -qE ' (200|401) '"
+            initialDelaySeconds: 90
+            periodSeconds: 60
+            timeoutSeconds: 10
+          volumeMounts:
+            - name: suwayomi-data
+              mountPath: /home/suwayomi/.local/share/Tachidesk
+      volumes:
+        - name: suwayomi-data
+          persistentVolumeClaim:
+            claimName: uchiyomi-suwayomi-pvc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uchiyomi-server
+  namespace: uchiyomi
+  labels:
+    app.kubernetes.io/name: uchiyomi
+    app.kubernetes.io/instance: uchiyomi
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: uchiyomi
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: uchiyomi
+      app.kubernetes.io/instance: uchiyomi
+      app.kubernetes.io/component: server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: uchiyomi
+        app.kubernetes.io/instance: uchiyomi
+        app.kubernetes.io/component: server
+        app.kubernetes.io/part-of: uchiyomi
+    spec:
+      terminationGracePeriodSeconds: 40 # Matches stop_grace_period: 40s
+      containers:
+        - name: server
+          image: ghcr.io/angelosha/uchiyomi:latest
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: "3000"
+            - name: LIBRARY_BACKEND
+              value: "owned"
+            - name: PUBLIC_ORIGIN
+              value: "http://uchiyomi.onodera.local"
+            - name: FLARESOLVERR_URL
+              value: "http://uchiyomi-flaresolverr:8191"
+            - name: SUWAYOMI_URL
+              value: "http://uchiyomi-suwayomi:4567"
+            - name: EXTENSION_ENGINE
+              value: "1"
+            - name: SOURCES_DIR
+              value: "/sources"
+            - name: CUSTOM_SITES_FILE
+              value: "/config/sites.json"
+            # OIDC Settings configured for Authentik Integration
+            - name: OIDC_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  key: OAUTH_CLIENT_ID
+                  name: oauth-secrets
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: OAUTH_CLIENT_SECRET
+                  name: oauth-secrets
+            - name: OIDC_ISSUER
+              value: "http://authentik.onodera.local/application/o/uchiyomi/"
+            - name: OIDC_NAME
+              value: "Authentik"
+            - name: OIDC_ALLOW_SIGNUP
+              value: "true"
+            - name: AUTH_MODE
+              value: "local"
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 30 # Gives the app up to 5 minutes to run migrations and finish starting up
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: 3000
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          volumeMounts:
+            - name: uchiyomi-data
+              mountPath: /data
+            - name: uchiyomi-downloads
+              mountPath: /library-dl
+            - name: uchiyomi-config
+              mountPath: /config
+            - name: uchiyomi-cache
+              mountPath: /cache
+            - name: uchiyomi-backups
+              mountPath: /backups
+      volumes:
+        - name: uchiyomi-data
+          persistentVolumeClaim:
+            claimName: uchiyomi-data-pvc
+        - name: uchiyomi-downloads
+          persistentVolumeClaim:
+            claimName: uchiyomi-downloads-pvc
+        - name: uchiyomi-config
+          persistentVolumeClaim:
+            claimName: uchiyomi-config-pvc
+        - name: uchiyomi-cache
+          persistentVolumeClaim:
+            claimName: uchiyomi-cache-pvc
+        - name: uchiyomi-backups
+          persistentVolumeClaim:
+            claimName: uchiyomi-backups-pvc

@@ -1,0 +1,101 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uchiyomi-data-pvc
+  namespace: uchiyomi
+  labels:
+    app.kubernetes.io/name: uchiyomi
+    app.kubernetes.io/instance: uchiyomi
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: uchiyomi
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uchiyomi-downloads-pvc
+  namespace: uchiyomi
+  labels:
+    app.kubernetes.io/name: uchiyomi
+    app.kubernetes.io/instance: uchiyomi
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: uchiyomi
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uchiyomi-config-pvc
+  namespace: uchiyomi
+  labels:
+    app.kubernetes.io/name: uchiyomi
+    app.kubernetes.io/instance: uchiyomi
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: uchiyomi
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uchiyomi-cache-pvc
+  namespace: uchiyomi
+  labels:
+    app.kubernetes.io/name: uchiyomi
+    app.kubernetes.io/instance: uchiyomi
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: uchiyomi
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uchiyomi-backups-pvc
+  namespace: uchiyomi
+  labels:
+    app.kubernetes.io/name: uchiyomi
+    app.kubernetes.io/instance: uchiyomi
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: uchiyomi
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uchiyomi-suwayomi-pvc
+  namespace: uchiyomi
+  labels:
+    app.kubernetes.io/name: uchiyomi
+    app.kubernetes.io/instance: uchiyomi
+    app.kubernetes.io/component: suwayomi
+    app.kubernetes.io/part-of: uchiyomi
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi

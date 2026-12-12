@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: uchiyomi-ingress
+  namespace: uchiyomi
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+  labels:
+    app.kubernetes.io/name: uchiyomi
+    app.kubernetes.io/instance: uchiyomi
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: uchiyomi
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: uchiyomi.onodera.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: uchiyomi-server
+                port:
+                  number: 8080
